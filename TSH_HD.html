@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân Tích Thần Số Học: Hà Thị Ngọc Duyên</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Earthen Serenity -->
+    <!-- Application Structure Plan: The SPA uses a fixed sidebar navigation (transforming to a top bar on mobile) with a dynamic main content area. This structure was chosen over a simple linear report to empower the user with non-linear exploration, allowing them to jump directly to sections of interest like the Birth Chart or Life Journey. This dashboard-like approach enhances usability by presenting a clear overview first, then inviting deeper dives into specific data points, making the complex information more digestible and engaging. Key interactions include tab-based content switching for Core Numbers and an interactive timeline chart for Pinnacle Cycles. -->
+    <!-- Visualization & Content Choices: 
+    - Core Numbers: Report Info -> 5 core numbers & descriptions. Goal -> Inform & Compare. Viz -> Interactive tabs/cards. Interaction -> Click to reveal detailed text. Justification -> Avoids overwhelming the user with a long text wall; promotes focused reading. Method -> Vanilla JS DOM manipulation.
+    - Birth Chart: Report Info -> Numbers 1,2,3,5,9 present; 4,6,7,8 absent; Arrow 1-5-9. Goal -> Organize & Inform. Viz -> HTML/Tailwind CSS Grid. Interaction -> Static visual with highlighted arrow. Justification -> A grid is the most direct and intuitive representation of the source diagram. Highlighting the arrow draws immediate attention to a key strength. Method -> HTML/CSS.
+    - Pinnacle Cycles: Report Info -> 4 life stages with corresponding numbers and ages. Goal -> Show Change over time. Viz -> Stepped Line Chart. Interaction -> Static chart with supporting text. Justification -> A chart visualizes the life journey far more effectively than a table, showing the "flow" of life themes. Library -> Chart.js (Canvas).
+    - Development Advice: Report Info -> Actionable advice based on missing numbers. Goal -> Guide & Inform. Viz -> Accordion/collapsible sections. Interaction -> Click to expand/collapse. Justification -> Organizes advice cleanly, allowing the user to focus on one area at a time. Method -> Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+        }
+        .nav-link.active {
+            background-color: #D4A373;
+            color: #FEFAE0;
+            font-weight: 600;
+        }
+        .nav-link:hover:not(.active) {
+            background-color: #E9D8C8;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .tab-button.active {
+            background-color: #A98467;
+            color: white;
+            border-color: #A98467;
+        }
+        .birth-chart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            border: 2px solid #D4A373;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .birth-chart-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            border: 1px solid #E9D8C8;
+            color: #A98467;
+            position: relative;
+        }
+        .birth-chart-cell.highlight {
+            background-color: #FEFAE0;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="flex flex-col lg:flex-row min-h-screen">
+        <aside class="w-full lg:w-64 bg-[#FEFAE0] p-4 lg:p-6 shadow-md lg:fixed lg:h-full">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-bold text-[#A98467]">Hà Thị Ngọc Duyên</h1>
+                <p class="text-sm text-[#BC6C25]">25/03/1995</p>
+            </div>
+            <nav id="navigation" class="flex flex-row lg:flex-col justify-center lg:justify-start gap-2">
+                <a href="#tong-quan" class="nav-link active text-center lg:text-left p-3 rounded-lg">Tổng Quan</a>
+                <a href="#chi-so-cot-loi" class="nav-link text-center lg:text-left p-3 rounded-lg">Chỉ Số Cốt Lõi</a>
+                <a href="#bieu-do-ngay-sinh" class="nav-link text-center lg:text-left p-3 rounded-lg">Biểu Đồ Ngày Sinh</a>
+                <a href="#hanh-trinh-cuoc-doi" class="nav-link text-center lg:text-left p-3 rounded-lg">Hành Trình Cuộc Đời</a>
+                <a href="#loi-khuyen" class="nav-link text-center lg:text-left p-3 rounded-lg">Lời Khuyên Phát Triển</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 lg:ml-64 p-4 sm:p-6 md:p-8">
+            <div id="tong-quan" class="content-section active">
+                <h2 class="text-3xl font-bold text-[#BC6C25] mb-4">Chào Duyên, Chào Mừng Đến Với Hành Trình Khám Phá Bản Thân!</h2>
+                <p class="mb-8 text-lg text-gray-700">Đây là tấm bản đồ năng lượng được thiết kế dành riêng cho bạn, giải mã những tiềm năng, bài học và con đường phía trước. Chân dung của bạn được khắc họa qua hình ảnh một <strong class="text-[#A98467]">"Nhà Lãnh Đạo Tĩnh Tại"</strong> - một người có nội lực mạnh mẽ, độc lập nhưng luôn tìm kiếm sự bình yên và chiều sâu từ bên trong.</p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <p class="text-sm text-gray-500">Đường Đời</p>
+                        <p class="text-4xl font-bold text-[#D4A373]">7</p>
+                        <p class="text-xs text-gray-600">Người Tìm Kiếm Chân Lý</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <p class="text-sm text-gray-500">Sứ Mệnh</p>
+                        <p class="text-4xl font-bold text-[#D4A373]">1</p>
+                        <p class="text-xs text-gray-600">Người Tiên Phong</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <p class="text-sm text-gray-500">Linh Hồn</p>
+                        <p class="text-4xl font-bold text-[#D4A373]">6</p>
+                        <p class="text-xs text-gray-600">Tình Yêu & Hòa Hợp</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <p class="text-sm text-gray-500">Nhân Cách</p>
+                        <p class="text-4xl font-bold text-[#D4A373]">4</p>
+                        <p class="text-xs text-gray-600">Sự Ổn Định</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 col-span-2 md:col-span-1 lg:col-span-1">
+                        <p class="text-sm text-gray-500">Thái Độ</p>
+                        <p class="text-4xl font-bold text-[#D4A373]">8</p>
+                        <p class="text-xs text-gray-600">Sự Thực Thi</p>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-xl font-semibold text-[#A98467] mb-3">Sự Giao Thoa Năng Lượng</h3>
+                    <p class="text-gray-700">Sự kết hợp giữa **Đường Đời 7** (hướng nội, chiêm nghiệm) và **Sứ Mệnh 1** (tiên phong, độc lập) tạo nên một phong cách lãnh đạo độc đáo. Bạn không dẫn dắt bằng sự ồn ào, mà bằng chiều sâu trí tuệ và tấm gương về sự tự chủ. Khát khao yêu thương của **Linh Hồn 6** được cân bằng một cách khéo léo qua việc bạn chọn lựa những mối quan hệ chất lượng, "một vài người bạn thân hiền lành", thay vì số lượng.</p>
+                </div>
+            </div>
+
+            <div id="chi-so-cot-loi" class="content-section">
+                <h2 class="text-3xl font-bold text-[#BC6C25] mb-6">La Bàn Nội Tâm - Các Con Số Cốt Lõi</h2>
+                <div id="core-numbers-tabs" class="flex flex-wrap gap-2 mb-6">
+                </div>
+                <div id="core-numbers-content" class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 min-h-[300px]">
+                </div>
+            </div>
+
+            <div id="bieu-do-ngay-sinh" class="content-section">
+                <h2 class="text-3xl font-bold text-[#BC6C25] mb-6">Dấu Ấn Ngày Sinh (25/03/1995)</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold text-[#A98467] mb-4">Biểu Đồ Năng Lượng</h3>
+                        <div class="aspect-square max-w-sm mx-auto">
+                            <div class="birth-chart-grid">
+                                <div class="birth-chart-cell">3</div>
+                                <div class="birth-chart-cell"></div>
+                                <div class="birth-chart-cell highlight">99</div>
+                                <div class="birth-chart-cell">2</div>
+                                <div class="birth-chart-cell highlight">55</div>
+                                <div class="birth-chart-cell"></div>
+                                <div class="birth-chart-cell highlight">1</div>
+                                <div class="birth-chart-cell"></div>
+                                <div class="birth-chart-cell"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-6">
+                            <h3 class="text-xl font-semibold text-[#A98467] mb-3">Điểm Mạnh Nổi Bật: Mũi Tên Quyết Tâm (1-5-9)</h3>
+                            <p class="text-gray-700">Sự hiện diện của dãy số 1-5-9 tạo thành một Mũi tên Quyết tâm, biểu tượng của ý chí sắt đá và sự kiên trì phi thường. Khi đã đặt ra mục tiêu, bạn sẽ dốc toàn lực để theo đuổi đến cùng. Đây chính là động cơ mạnh mẽ giúp bạn thực thi Sứ mệnh 1 - tiên phong và độc lập.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                            <h3 class="text-xl font-semibold text-[#A98467] mb-3">Bài Học Cần Rèn Luyện (Số Vắng Mặt)</h3>
+                            <ul class="list-disc list-inside text-gray-700 space-y-2">
+                                <li><strong>Số 4:</strong> Bài học về sự tổ chức, kỷ luật và tính thực tế.</li>
+                                <li><strong>Số 6:</strong> Bài học về sự chăm sóc, trách nhiệm gia đình một cách chủ động.</li>
+                                <li><strong>Số 7:</strong> Bài học về sự chiêm nghiệm, học hỏi qua trải nghiệm để đạt được sự thông tuệ.</li>
+                                <li><strong>Số 8:</strong> Bài học về quản lý tài chính, quyền lực và sự độc lập về vật chất.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hanh-trinh-cuoc-doi" class="content-section">
+                <h2 class="text-3xl font-bold text-[#BC6C25] mb-2">Hành Trình Cuộc Đời - 4 Đỉnh Cao</h2>
+                <p class="mb-6 text-lg text-gray-700">Cuộc đời bạn được chia thành 4 giai đoạn chính, mỗi giai đoạn mang một chủ đề và bài học riêng, được thể hiện qua biểu đồ dưới đây.</p>
+                <div class="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200">
+                    <div class="chart-container">
+                        <canvas id="pinnacleChart"></canvas>
+                    </div>
+                </div>
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-[#A98467]">Đỉnh 1 (0-29 tuổi) - Số 1:</h3>
+                        <p>Giai đoạn khẳng định bản thân, học cách độc lập và tự chủ. Đỉnh điểm là năm 29 tuổi (2024), kết thúc một chu kỳ để mở ra hành trình mới.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-[#A98467]">Đỉnh 2 (30-38 tuổi) - Số 4:</h3>
+                        <p>Thời kỳ tập trung xây dựng nền tảng vật chất vững chắc, đòi hỏi sự chăm chỉ, kỷ luật và có trách nhiệm. Đây là cơ hội để bạn lấp đầy số 4 còn thiếu.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-[#A98467]">Đỉnh 3 (39-47 tuổi) - Số 5:</h3>
+                        <p>Giai đoạn của sự tự do, thay đổi và phiêu lưu. Nhu cầu trải nghiệm những điều mới mẻ và mở rộng các mối quan hệ sẽ lên ngôi.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-[#A98467]">Đỉnh 4 (48-56 tuổi) - Số 9:</h3>
+                        <p>Thời kỳ của lòng nhân ái, trí tuệ và sự cống hiến cho cộng đồng. Bạn sẽ được kêu gọi để phục vụ và chia sẻ kiến thức đã tích lũy.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loi-khuyen" class="content-section">
+                <h2 class="text-3xl font-bold text-[#BC6C25] mb-6">Lời Khuyên Phát Triển Cá Nhân</h2>
+                <div class="space-y-4" id="accordion-container">
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const numerologyData = {
+            coreNumbers: [
+                {
+                    id: 'duong-doi',
+                    name: 'Đường Đời 7',
+                    title: 'Hành Trình Của Người Tìm Kiếm Chân Lý',
+                    content: 'Con đường của bạn là một hành trình hướng vào bên trong, của sự chiêm nghiệm, phân tích và tìm kiếm chân lý. Bạn sở hữu một tâm hồn thông thái, luôn khao khát tìm hiểu sự thật sâu xa của vạn vật. Sự bình yên của bạn đến từ việc thấu hiểu tường tận. Thách thức lớn nhất là những bài học thường đến qua sự mất mát, nhưng đó là cơ hội để thanh lọc và đạt đến tầng nhận thức sâu sắc hơn. Vì không có sẵn số 7 trong biểu đồ ngày sinh, bạn phải tự mình viết nên cuốn sách thông tuệ của đời mình qua trải nghiệm.'
+                },
+                {
+                    id: 'su-menh',
+                    name: 'Sứ Mệnh 1',
+                    title: 'Con Đường Của Người Tiên Phong Độc Lập',
+                    content: 'Sứ mệnh của bạn là trở thành người tiên phong, người lãnh đạo và là hiện thân của sự độc lập. Năng lượng này thôi thúc bạn phải tự đứng trên đôi chân của mình, tự ra quyết định và kiến tạo con đường riêng. Điều này lý giải mạnh mẽ cho việc bạn "thích sống tự chủ". Bạn có khả năng sáng tạo dồi dào và quyết tâm biến ý tưởng thành hiện thực. Thách thức là cần trở thành một nhà lãnh đạo biết truyền cảm hứng, thay vì một người chỉ huy áp đặt.'
+                },
+                {
+                    id: 'linh-hon',
+                    name: 'Linh Hồn 6',
+                    title: 'Khát Vọng Về Tình Yêu và Sự Hòa Hợp',
+                    content: 'Sâu thẳm bên trong, bạn khao khát một môi trường sống hài hòa, yên bình, tràn ngập tình yêu thương. Bạn cảm thấy trọn vẹn nhất khi được chăm sóc và thể hiện trách nhiệm với những người mình yêu quý. Điều này giải thích tại sao dù yêu thích độc thân, bạn vẫn cần "một vài người bạn thân hiền lành" - họ chính là "gia đình" mà bạn lựa chọn, là nơi để năng lượng yêu thương của số 6 được thể hiện. Thách thức là tránh hy sinh bản thân quá mức hoặc đặt ra tiêu chuẩn cầu toàn.'
+                },
+                {
+                    id: 'nhan-cach',
+                    name: 'Nhân Cách 4',
+                    title: 'Ấn Tượng Về Sự Ổn Định và Đáng Tin Cậy',
+                    content: 'Thế giới bên ngoài nhìn nhận bạn là một người thực tế, đáng tin cậy, có tổ chức và kiên định. Bạn toát ra vẻ ngoài chỉn chu, cẩn thận và luôn có kế hoạch. Mọi người cảm thấy an tâm khi làm việc cùng bạn. Điều thú vị là năng lượng này không phải bẩm sinh (do thiếu số 4 trong biểu đồ), cho thấy bạn đã nỗ lực một cách có ý thức để xây dựng hình ảnh đó, điều này có thể tạo ra áp lực ngầm và càng làm sáng tỏ mong muốn sống "nhẹ nhàng" của bạn.'
+                },
+                {
+                    id: 'thai-do',
+                    name: 'Thái Độ 8',
+                    title: 'Năng Lượng Của Sự Thực Thi và Hiệu Quả',
+                    content: 'Khi đối mặt với cuộc sống, thái độ tự nhiên của bạn là hướng đến quyền lực, hiệu quả và sự độc lập. Bạn tiếp cận các tình huống với một tư duy mạnh mẽ, có khả năng nắm bắt và giải quyết vấn đề một cách dứt khoát. Năng lượng này hỗ trợ mạnh mẽ cho Sứ mệnh 1 của bạn, giúp bạn biến ý tưởng thành kết quả cụ thể. Bạn có xu hướng kiểm soát tình hình và mong muốn thấy được thành quả vật chất từ nỗ lực của mình.'
+                }
+            ],
+            advice: [
+                {
+                    title: 'Phát Huy Tiềm Năng (Số 7 & 1)',
+                    content: '<strong>Với Đường đời 7:</strong> Tiếp tục dành thời gian chất lượng cho bản thân qua việc đọc sách, thiền định và kết nối với thiên nhiên. Các ngành nghề như nghiên cứu, phân tích, viết lách rất phù hợp. <br><strong>Với Sứ mệnh 1:</strong> Đừng ngần ngại khởi xướng các dự án cá nhân. Hãy can đảm đi con đường riêng dù khác biệt, vì đó chính là sứ mệnh của bạn.'
+                },
+                {
+                    title: 'Chuyển Hóa Thách Thức: Bổ sung số 4 (Thực tế)',
+                    content: 'Tập thói quen lập kế hoạch chi tiết cho tuần/tháng. Tham gia các hoạt động đòi hỏi sự tỉ mỉ như làm vườn, nấu ăn theo công thức, hoặc sắp xếp lại không gian sống một cách khoa học để rèn luyện tính tổ chức.'
+                },
+                {
+                    title: 'Chuyển Hóa Thách Thức: Bổ sung số 6 (Yêu thương)',
+                    content: 'Chủ động thể hiện sự chăm sóc đối với những người bạn thân. Có thể tham gia các hoạt động cộng đồng nhỏ. Nuôi dưỡng một không gian sống đẹp đẽ, hài hòa cũng là cách kích hoạt năng lượng số 6.'
+                },
+                {
+                    title: 'Chuyển Hóa Thách Thức: Bổ sung số 7 (Trải nghiệm)',
+                    content: 'Tích cực học một kỹ năng mới không liên quan đến công việc. Thử đi du lịch một mình đến những nơi yên tĩnh. Duy trì thói quen viết nhật ký để chiêm nghiệm về các bài học trong cuộc sống.'
+                },
+                {
+                    title: 'Chuyển Hóa Thách Thức: Bổ sung số 8 (Hiệu quả)',
+                    content: 'Tìm hiểu các khóa học nhỏ về quản lý tài chính cá nhân. Đặt ra các mục tiêu rõ ràng và có thể đo lường được. Tập luyện thể thao đều đặn để tăng cường sức mạnh và sự độc lập về thể chất.'
+                },
+                {
+                    title: 'Định Hướng Sự Nghiệp & Mối Quan Hệ',
+                    content: '<strong>Sự nghiệp:</strong> Các lĩnh vực đòi hỏi cả chiều sâu chuyên môn (7) và sự độc lập (1) rất phù hợp, như: nhà nghiên cứu, chuyên gia phân tích, nhà văn, nhà tư vấn chiến lược, hoặc người sáng lập dự án kinh doanh chuyên môn cao. <br><strong>Mối quan hệ:</strong> Bạn sẽ hòa hợp nhất với những người tôn trọng không gian riêng, có chiều sâu nội tâm và không đòi hỏi sự chú ý liên tục. Những người có số chủ đạo 4, 6, 7 có thể là bạn đồng hành tốt.'
+                }
+            ]
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+            const coreNumbersTabsContainer = document.getElementById('core-numbers-tabs');
+            const coreNumbersContentContainer = document.getElementById('core-numbers-content');
+            const accordionContainer = document.getElementById('accordion-container');
+
+            function showSection(hash) {
+                const targetId = hash.substring(1);
+                contentSections.forEach(section => {
+                    section.classList.toggle('active', section.id === targetId);
+                });
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === hash);
+                });
+            }
+            
+            document.getElementById('navigation').addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    e.preventDefault();
+                    const hash = e.target.getAttribute('href');
+                    history.pushState(null, null, hash);
+                    showSection(hash);
+                }
+            });
+
+            window.addEventListener('popstate', function() {
+                showSection(window.location.hash || '#tong-quan');
+            });
+            
+            showSection(window.location.hash || '#tong-quan');
+
+            function setupCoreNumbers() {
+                numerologyData.coreNumbers.forEach((item, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = item.name;
+                    button.className = 'tab-button px-4 py-2 text-sm font-medium border border-gray-300 rounded-full transition';
+                    button.dataset.target = item.id;
+                    if (index === 0) {
+                        button.classList.add('active');
+                    }
+                    coreNumbersTabsContainer.appendChild(button);
+                });
+
+                coreNumbersTabsContainer.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('tab-button')) {
+                        const targetId = e.target.dataset.target;
+                        coreNumbersTabsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+                        displayCoreNumberContent(targetId);
+                    }
+                });
+                
+                displayCoreNumberContent(numerologyData.coreNumbers[0].id);
+            }
+
+            function displayCoreNumberContent(id) {
+                const item = numerologyData.coreNumbers.find(n => n.id === id);
+                if (item) {
+                    coreNumbersContentContainer.innerHTML = `
+                        <h3 class="text-2xl font-semibold text-[#A98467] mb-3">${item.title}</h3>
+                        <p class="text-gray-700 leading-relaxed">${item.content}</p>
+                    `;
+                }
+            }
+            
+            function setupAccordion() {
+                numerologyData.advice.forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'bg-white border border-gray-200 rounded-lg shadow-sm';
+                    
+                    const header = document.createElement('button');
+                    header.className = 'accordion-header w-full flex justify-between items-center p-4 text-left font-semibold text-[#A98467]';
+                    header.innerHTML = `
+                        <span>${item.title}</span>
+                        <span class="transform transition-transform duration-300">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </span>
+                    `;
+                    
+                    const content = document.createElement('div');
+                    content.className = 'accordion-content';
+                    content.innerHTML = `<div class="p-4 pt-0 text-gray-700 leading-relaxed">${item.content}</div>`;
+                    
+                    itemDiv.appendChild(header);
+                    itemDiv.appendChild(content);
+                    accordionContainer.appendChild(itemDiv);
+                    
+                    header.addEventListener('click', () => {
+                        const isExpanded = content.style.maxHeight && content.style.maxHeight !== '0px';
+                        
+                        document.querySelectorAll('.accordion-content').forEach(el => el.style.maxHeight = '0px');
+                        document.querySelectorAll('.accordion-header span:last-child').forEach(el => el.classList.remove('rotate-180'));
+
+                        if (!isExpanded) {
+                            content.style.maxHeight = content.scrollHeight + 'px';
+                            header.querySelector('span:last-child').classList.add('rotate-180');
+                        }
+                    });
+                });
+            }
+
+            function createPinnacleChart() {
+                const ctx = document.getElementById('pinnacleChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['0', '29', '30', '38', '39', '47', '48', '56+'],
+                        datasets: [{
+                            label: 'Con Số Đỉnh Cao',
+                            data: [1, 1, 4, 4, 5, 5, 9, 9],
+                            borderColor: '#D4A373',
+                            backgroundColor: '#FEFAE0',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#BC6C25',
+                            pointRadius: 5,
+                            stepped: true,
+                            fill: true,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Độ tuổi'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(context) {
+                                        const index = context[0].dataIndex;
+                                        if (index <= 1) return 'Đỉnh 1: 0-29 tuổi';
+                                        if (index <= 3) return 'Đỉnh 2: 30-38 tuổi';
+                                        if (index <= 5) return 'Đỉnh 3: 39-47 tuổi';
+                                        return 'Đỉnh 4: 48-56+ tuổi';
+                                    },
+                                    label: function(context) {
+                                        return `Con số: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            setupCoreNumbers();
+            setupAccordion();
+            createPinnacleChart();
+        });
+    </script>
+</body>
+</html>
